@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html>
+<head>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="container"><h2>Ranking</h2></div>
+<div class="lista" id="lista"></div>
+
+<script type="module">
+import { protegerPagina } from "./authGuard.js";
+import { db } from "./firebase.js";
+import {
+  collection, getDocs, doc, getDoc
+} from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+protegerPagina();
+
+async function load(){
+  const snap = await getDocs(collection(db,"timers"));
+
+  let lista=[];
+
+  for(const t of snap.docs){
+    const timer=t.data();
+
+    const userSnap = await getDoc(doc(db,"usuarios",t.id));
+
+    let nome="desconhecido";
+    let foto="";
+
+    if(userSnap.exists()){
+      const u=userSnap.data();
+      nome=u.nome;
+      foto=u.foto;
+    }
+
+    lista.push({
+      nome,
+      foto,
+      tempo:timer.tempoTotal||0
+    });
+  }
+
+  lista.sort((a,b)=>b.tempo-a.tempo);
+
+  lista.innerHTML = lista.length
+  ? lista.map(u=>`
+    <div class="item">
+      <img src="${u.foto||'https://via.placeholder.com/40'}"
+      style="width:40px;height:40px;border-radius:50%">
+      <strong>${u.nome}</strong>
+      <span style="margin-left:auto">${u.tempo}s</span>
+    </div>
+  `).join("")
+  : "Sem dados";
+}
+
+load();
+</script>
+
+</body>
+</html>

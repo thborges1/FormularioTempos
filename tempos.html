@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html>
+<head>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="container">
+<h2>Timer</h2>
+
+<h1 id="contador">0.000</h1>
+
+<button onclick="start()">Iniciar</button>
+<button onclick="stop()">Parar</button>
+<button onclick="rank()">Ranking</button>
+<button onclick="perfil()">Perfil</button>
+</div>
+
+<script type="module">
+import { protegerPagina } from "./authGuard.js";
+import { auth, db } from "./firebase.js";
+import {
+  doc, getDoc, setDoc, updateDoc
+} from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+protegerPagina();
+
+let startTime = 0;
+let interval = null;
+
+function uid(){
+  return auth.currentUser.uid;
+}
+
+// ⏱️ LOOP LOCAL (SEM LAG)
+function loop(){
+  clearInterval(interval);
+
+  interval = setInterval(()=>{
+    const diff = Date.now() - startTime;
+    contador.innerText = (diff/1000).toFixed(3);
+  }, 50);
+}
+
+// 🔥 START
+window.start = async () => {
+  startTime = Date.now();
+
+  await setDoc(doc(db,"timers",uid()),{
+    rodando:true,
+    startAt:startTime
+  },{merge:true});
+
+  loop();
+};
+
+// 🛑 STOP
+window.stop = async () => {
+  clearInterval(interval);
+
+  const ref = doc(db,"timers",uid());
+  const snap = await getDoc(ref);
+
+  const d = snap.data();
+  const diff = Date.now() - startTime;
+
+  await updateDoc(ref,{
+    rodando:false,
+    tempoTotal:(d.tempoTotal||0)+Math.floor(diff/1000)
+  });
+};
+
+window.rank = ()=>location.href="graficos.html";
+window.perfil = ()=>location.href="perfil.html";
+</script>
+
+</body>
+</html>

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html>
+<head>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="container">
+<h2>Login / Cadastro</h2>
+
+<input id="nome" placeholder="Nome">
+<input id="email" placeholder="Email">
+<input id="senha" type="password">
+<input type="file" id="foto">
+
+<button onclick="cad()">Cadastrar</button>
+<button onclick="log()">Login</button>
+</div>
+
+<script type="module">
+import { auth, db, storage } from "./firebase.js";
+import {
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+import { doc, setDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+import { ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-storage.js";
+
+function aviso(msg, cor="#22c55e"){
+  const d=document.createElement("div");
+  d.innerText=msg;
+  d.style=`position:fixed;top:20px;left:50%;transform:translateX(-50%);
+  background:${cor};color:white;padding:10px 20px;border-radius:8px;z-index:9999;`;
+  document.body.appendChild(d);
+  setTimeout(()=>d.remove(),2000);
+}
+
+let first=true;
+onAuthStateChanged(auth,(user)=>{
+  if(first){ first=false; return; }
+  if(user) location.href="tempos.html";
+});
+
+// 🟢 CADASTRO
+window.cad = async () => {
+  try {
+    const userCred = await createUserWithEmailAndPassword(auth,email.value,senha.value);
+    const user=userCred.user;
+
+    let fotoURL="";
+
+    if(foto.files[0]){
+      const r=ref(storage,"fotos/"+user.uid);
+      await uploadBytes(r,foto.files[0]);
+      fotoURL=await getDownloadURL(r);
+    }
+
+    await setDoc(doc(db,"usuarios",user.uid),{
+      nome:nome.value,
+      foto:fotoURL,
+      admin:false
+    });
+
+    await setDoc(doc(db,"timers",user.uid),{
+      tempoTotal:0,
+      rodando:false,
+      ultimoInicio:0
+    });
+
+    aviso("Cadastro feito!");
+    setTimeout(()=>location.href="tempos.html",1000);
+
+  } catch(e){
+    aviso("Erro: "+e.message,"#ef4444");
+  }
+};
+
+// 🔑 LOGIN
+window.log = async () => {
+  try {
+    await signInWithEmailAndPassword(auth,email.value,senha.value);
+    aviso("Login OK!");
+    setTimeout(()=>location.href="tempos.html",800);
+  } catch(e){
+    aviso("Login inválido","#ef4444");
+  }
+};
+</script>
+
+</body>
+</html>

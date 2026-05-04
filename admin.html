@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="lista" id="lista"></div>
+
+<script type="module">
+import { protegerPagina } from "./authGuard.js";
+protegerPagina();
+import { auth, db } from "./firebase.js";
+import { collection, getDocs, doc, getDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+async function check(){
+  const snap=await getDoc(doc(db,"usuarios",auth.currentUser.uid));
+  if(!snap.data().admin){
+    location.href="tempos.html";
+  }
+}
+
+async function load(){
+  const snap=await getDocs(collection(db,"timers"));
+
+  lista.innerHTML=snap.docs.map(d=>`
+    <div class="item">
+      ${d.id} - ${d.data().tempoTotal||0}s
+      <button onclick="del('${d.id}')">X</button>
+    </div>
+  `).join("");
+}
+
+window.del=async(id)=>{
+  await deleteDoc(doc(db,"timers",id));
+  load();
+};
+
+check();
+load();
+</script>
+
+</body>
+</html>
